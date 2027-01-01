@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Frostline Curling</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { background:#091934; margin:0; height:100dvh; display:grid; place-items:center; overflow:hidden }
+    canvas { display:block; width:min(100vw,160vh); aspect-ratio:8/5; touch-action:none; user-select:none }
+  </style>
+</head>
+<body>
+  <canvas id="rink" width="1280" height="800" aria-label="Frostline Curling. Click ice to aim. Arrows adjust line and weight. Q and E curl. Space delivers. Hold Space to sweep. H for help."></canvas>
+  <script type="module" src="./src/match.js"></script>
+</body>
+</html>
