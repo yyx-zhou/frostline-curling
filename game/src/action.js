@@ -80,7 +80,7 @@ function trail(samples) {
     } else if(start>=0) {
       const segment=points.slice(2*start,2*i)
       path(segment,'#29bee957',41)
-      path(segment,'#45e9ef9c',34)
+      path(segment,'#06caeba8',34)
       path(segment,'#ebffff93',28)
       const strokes=[]
       for(let j=start;j<i;j++){
@@ -92,7 +92,8 @@ function trail(samples) {
           if (j%12===0) sparkle(p.x+Math.sin(j*6.2)*23,p.y,4,white)
         }
       }
-      path(strokes,'#ffffffdc',4)
+      path(strokes,'#258dc05e',6)
+      path(strokes,'#fffffff5',4)
       start=-1
     }
   }
@@ -118,6 +119,22 @@ function guide({points,stop,contact},team,t) {
     })
   }
 }
+function showMeasurement({counting}, rocks) {
+  c.save()
+  c.setLineDash([3,4])
+  for(const r of counting) {
+    path([0,0,r.x,r.y],navy,3)
+    path([0,0,r.x,r.y],gold,1.5)
+  }
+  c.restore()
+  counting.forEach((r,i)=>{
+    const angles=Array.from({length:12},(_,j)=>j*Math.PI/6-Math.PI/3)
+    const positions=angles.map(a=>[r.x+29*Math.cos(a),r.y+29*Math.sin(a)])
+    const [x,y]=positions.find(([x,y])=>rocks.every(s=>s===r||Math.hypot(s.x-x,s.y-y)>32))||positions[0]
+    circle(x,y,11,navy,gold,1.8)
+    label(i+1,x,y,13,gold,'center','900')
+  })
+}
 export function drawPlay(g) {
   c.save()
   c.beginPath()
@@ -134,12 +151,13 @@ export function drawPlay(g) {
       circle(r.x,r.y,20+Math.sin(g.time*3),null,deep[r.team],1.3)
     }
   }
+  if (g.phase==='end') showMeasurement(g.measured,g.rocks)
   for(const r of g.rocks) stone(r)
   for(const p of g.particles) sparkle(p.x,p.y,Math.max(.1,p.life*13),white)
   const s=g.shooter
   if (s && !s.out && !s.touched && ['flight','replay'].includes(g.phase) && Math.hypot(s.vx,s.vy)>22) {
     for(const side of [-1,1]) {
-      const x=s.x+side*58,y=s.y-22
+      const x=s.x+side*58,y=s.y-24
       if(Math.abs(x)>227 || g.rocks.some(r=>r!==s && !r.out && Math.hypot(x-r.x,y-r.y)<49))continue
       player(x,y,side,s.team,g.time,g.brushing)
     }
@@ -153,3 +171,4 @@ export function drawPlay(g) {
   }
   c.restore()
 }
+

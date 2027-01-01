@@ -8,7 +8,7 @@ const drag = 96
 // Weight is calibrated in travel distance. A centre draw is 60, a firm hit 90.
 export function range(weight) {
   const d = weight - 60
-  return HACK + d * (d > 0 ? 14 + d * .58 : 13)
+  return HACK + 10.7 + d * (d > 0 ? 14 + d * .58 : 13)
 }
 
 export function delivery(team, {line, weight, turn}) {
@@ -29,7 +29,7 @@ export function slideAndCurl(s, brushed) {
   const decel = drag * (brushed ? .58 : 1)
   const step = Math.min(DT, speed / decel)
   const arc = s.spin * (.013 + .265 / (1 + (speed / 190) ** 2)) * step * (brushed ? .14 : 1)
-  const scale = Math.max(0, speed - decel * step) / speed
+  const scale = Math.max(0, speed - decel * step - 1e-10) / speed
   const cos = Math.cos(arc), sin = Math.sin(arc)
   const vx = (s.vx * cos - s.vy * sin) * scale
   const vy = (s.vx * sin + s.vy * cos) * scale
@@ -99,3 +99,4 @@ export function aimAt(x, y, weight, turn) {
   const side = path.find(p => p.y <= y) || path.at(-1)
   return clamp((x - side.x) * HACK / Math.max(600, HACK - side.y), -345, 345)
 }
+

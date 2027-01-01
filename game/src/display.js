@@ -64,7 +64,7 @@ function scoreboard(g) {
   panel(17,200,262,350)
   const n=g.ends.length+(g.phase==='end'||g.resume?.phase==='end'&&g.phase==='replay'?0:1)
   label(n>ENDS?'EXTRA END':'END',35,230,16,mist,'left','900',1)
-  label(String(n).padStart(2,'0'),n>ENDS?141:84,230,29,white,'left','tall')
+  label(String(n).padStart(2,'0'),n>ENDS?147:84,230,29,white,'left','tall')
   if(n<=ENDS)label('/ 04',121,232,16,mist)
   label('SCORE',259,230,15,white,'right','900',1.5)
   for(let i=0;i<2;i++){
@@ -120,12 +120,13 @@ function controls(g,muted) {
   button('menu',18,731,86,43,'Menu')
   button('help',111,731,59,43,'Help')
   button('sound',177,731,102,43,muted?'Sound off':'Sound on')
+  if(!g.replay && g.phase==='aim') label('Hold Space after release to sweep',1131,752,14,white,'center','bold',0,255)
   if(g.replay && g.phase!=='replay' && g.phase!=='flight')button('replay',1007,735,255,39,'▷   Replay last shot     R')
 }
 function rightTitle(g) {
   panel(999,44,264,108)
   emblem(g.team,1038,98,1.02)
-  label(g.mode==='solo'?(g.team?'CPU  /  OWLS':'YOU  /  FOXES'):'PLAYER '+(g.team+1),1075,76,14,teamColors[g.team],'left','900',1)
+  label(g.mode==='solo'?(g.team?'CPU  /  OWLS':'YOU  /  FOXES'):'P'+(g.team+1)+'  /  '+names[g.team].toUpperCase(),1075,76,14,teamColors[g.team],'left','900',1)
   label(g.shot>=9?'LAST STONE':'STONE  '+(1+Math.floor(g.shot/2))+' / 5',1075,112,30,white,'left','display',0,171)
 }
 function callShot(g) {
@@ -165,3 +166,86 @@ function callShot(g) {
     label(text,1018,693,18,white)
   }
 }
+function liveShot(g) {
+  const s=g.shooter, replay=g.phase==='replay', rest=g.phase==='rest'
+  const sweep=g.brushing, speed=Math.hypot(s.vx,s.vy)/100
+  panel(999,174,264,365)
+  label(replay?'REPLAY':rest?'SHOT RESULT':'LIVE SHOT',1019,204,15,mist,'left','900',2)
+  circle(1234,204,6,sweep?mint:'#f45b56')
+  label(rest?g.result.toUpperCase():s.touched?'CONTACT':sweep?'SWEEPING':'GLIDING',1017,249,37,sweep?mint:white,'left','display',.3,228)
+  label('SWEEP RESERVE',1019,300,14,mist,'left','900',1)
+  label(g.energy.toFixed(1)+'s',1242,299,19,white,'right')
+  for(let i=0;i<21;i++)box(1019+i*10.8,322,8,25,2,g.energy/1.85>i/21?mint:'#354e68')
+  for(const [i,[k,v]] of [['Carry','+'+Math.round(g.sweepGain)+' cm'],['Speed',speed.toFixed(2)+' m/s'],['Weight',Math.round(g.plan.weight)+'%'],['Curl',s.spin===0?'Straight':s.spin>0?'Right ↷':'↶ Left']].entries()) {
+    label(k,1019,383+i*38,17,mist)
+    label(v,1242,383+i*38,19,i===0?mint:white,'right','900')
+  }
+  button('go',1000,562,262,62,replay?'EXIT REPLAY':rest?'CONTINUE':g.cpu?'HOLD TO SPEED UP':sweep?'SWEEPING…':'HOLD   [SPACE]',sweep?mint:gold,20)
+  box(1000,641,262,52,10,'#081c34e8')
+  label(rest?'R   /   Watch replay':g.cpu?'F   /   Fast forward':'Sweep for carry & less curl',1131,666,16,white,'center')
+}
+function resultCard(g) {
+  const winner = g.resolution.score
+  box(393,657,494,102,15,'#0a1a34ef','#396782',2)
+  label(g.resolution.final?'FULL TIME':'END '+g.ends.length+'   /   MEASUREMENT',640,683,15,mist,'center','900',2)
+  const closest=winner.counting[0]
+  const text=closest ? names[winner.team].toUpperCase()+'   +'+winner.points+'     /     '+Math.round(distance(closest))+' CM TO PIN' : 'NO STONES SCORING'
+  label(text,640,724,29,closest?teamColors[winner.team]:white,'center','display',1,455)
+  const {score,nextHammer,final}=g.resolution
+  panel(999,174,264,370)
+  label(final?'FINAL SCORE':'END '+g.ends.length+' COMPLETE',1131,210,18,mist,'center','900',1)
+  const team=final?Number(g.totals[1]>g.totals[0]):score.team
+  if(team!==null) emblem(team,1131,294,1.88)
+  else hammer(1131,294,gold)
+  label(team===null?'BLANK END':names[team].toUpperCase()+(final?' WIN':' +'+score.points),1131,382,37,teamColors[team]||white,'center','display',0,231)
+  label(g.totals.join('  –  '),1131,435,40,white,'center','tall')
+  label(final?'Match complete':names[nextHammer]+' have hammer',1131,499,17,gold,'center')
+  button('go',1000,562,262,62,final?'REMATCH':g.ends.length>=ENDS?'EXTRA END':'NEXT END',gold,20)
+}
+function menu(modal,g) {
+  buttons.length=0
+  box(0,0,1280,800,0,'#05162bd4')
+  if(modal==='help') {
+    panel(317,90,646,620)
+    label('FIELD GUIDE',361,152,45,mint,'left','display')
+    const tips=[
+      ['01   Call a shot','1 Guard blocks the lane. 2 Draw scores. 3 Hit clears a rival.'],
+      ['02   Set the handle','Q / E choose curl. [ and ] trim spin. Set weight with ↑ ↓.'],
+      ['03   Pick a line','Click the ice or use ← →. Shift gives finer adjustments.'],
+      ['04   Release & sweep','Tap Space to throw. Hold it again to go longer and curl less.'],
+      ['05   Protect the front','First three shots cannot remove an opposing free guard.'],
+      ['06   Count the rings','Score one per rock closer than their best, touching the house.'],
+      ['07   Keep the hammer','Last throw is hammer. Score and it passes. Blank and it stays.']
+    ]
+    for(const [i,[title,body]] of tips.entries()){
+      label(title,362,212+i*60,18,gold)
+      label(body,362,238+i*60,16,white,'left','500',0,560)
+    }
+    button('close',359,635,560,48,'BACK TO THE ICE',mint)
+  } else {
+    panel(419,143,442,513)
+    label('FROSTLINE',640,218,56,white,'center','display')
+    label('4 ENDS    /    5 STONES PER TEAM',640,272,15,mist,'center','900',1.5)
+    button('close',461,320,358,59,'RESUME',mint,19)
+    label('START A NEW MATCH',640,426,14,mist,'center','900',1)
+    button('solo',461,460,358,55,'Foxes  vs  CPU Owls',false,18)
+    button('local',461,532,358,55,'Two players  ·  Local',false,18)
+    label('New matches replace the current score.',640,619,14,mist,'center')
+  }
+}
+export function render(g,modal,muted) {
+  buttons.length=0
+  drawRink(g.camera,g.time)
+  drawPlay(g)
+  heading()
+  scoreboard(g)
+  measurePanel(g)
+  rightTitle(g)
+  if (g.phase==='end') resultCard(g)
+  else if (g.phase==='aim'||g.phase==='thinking') callShot(g)
+  else liveShot(g)
+  controls(g,muted)
+  if (modal) menu(modal,g)
+}
+
+

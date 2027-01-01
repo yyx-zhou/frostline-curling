@@ -21,3 +21,9 @@ Run `node serve.ts` with Node 22.18 or newer and open http://localhost:8080 in d
 Use a fresh output directory in MAKEFUN_OUTPUT_DIR and run `node main.ts`. The default destination is /output. The unmodified make.fun kit library creates dossier.json from the copied game and browser captures.
 
 Original Canvas artwork, physics and Web Audio effects. Instrumental loop created with OpenAI Sound for this game. MIT license. Official dossier builder copyright make.fun.
+
+## Verify
+
+Run `node --test tests/curling.test.mjs` to exercise the sheet physics and scoring. Build twice into separate empty directories and run `node verify.ts out-a out-b` with those two directory names to compare every file and the reconstructed dossier.
+
+![Foxes sweeping the hammer during the third end](screenshots/01-sweeping.jpg)

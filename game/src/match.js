@@ -5,13 +5,13 @@ import {render, canvas, pointer, buttons} from './display.js'
 import {audio} from './sound.js'
 
 let game, modal = '', held = false, fast = false, dragging = ''
-const keys = new Set()
+
 function newMatch(mode = 'solo') {
   game = {mode, totals:[0,0], ends:[], hammer:1, time:0, camera:0, particles:[], replay:null}
   startEnd()
 }
 function startEnd() {
-  Object.assign(game, {rocks:[], shot:0, result:'', resolution:null, previous:null})
+  Object.assign(game, {rocks:[], shot:0, result:'', resolution:null, replay:null})
   startTurn()
 }
 function startTurn() {
@@ -53,9 +53,9 @@ function land() {
   const outcome = settleShot(g.rocks,g.before,g.shot)
   g.rocks = outcome.rocks
   g.result = outcome.result
-  g.previous = {team:g.team,plan:g.plan,result:g.result,gain:g.sweepGain}
+
   g.measured = measureHouse(g.rocks)
-  g.replay = {frames:g.film, trail:g.trail, player:g.team}
+  g.replay = {frames:g.film, trail:g.trail, player:g.team, shot:g.shot, plan:g.plan}
 }
 function advance() {
   game.shot++
@@ -99,6 +99,7 @@ function updateFlight(g) {
       g.particles.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,vx:Math.cos(t)*power,vy:Math.sin(t)*power,life:.34})
     }
   })
+  if (g.impact || s.y < 210) g.measured = measureHouse(g.rocks)
   if (!g.impact && !s.out) g.camera = Math.max(0,s.y - 255)
   else g.camera = Math.max(0,g.camera - DT*580)
   if ((!moving && g.camera === 0) || g.clock > 15) land()
@@ -119,7 +120,7 @@ function frameState() {
   const g = game
   if (g.phase === 'replay') {
     const frame = g.replay.frames[Math.floor(g.clock * 24)]
-    return {...g,...frame,team:g.replay.player,trail:g.replay.trail.slice(0,frame.length),
+    return {...g,...frame,plan:g.replay.plan,shot:g.replay.shot,team:g.replay.player,trail:g.replay.trail.slice(0,frame.length),
       shooter:frame.rocks.at(-1),measured:measureHouse(frame.rocks)}
   }
   if (g.phase === 'aim' || g.phase === 'thinking') {
@@ -240,7 +241,14 @@ function play(time) {
   }
   const g=frameState()
   audio.track(g,modal)
+  const status = modal || g.phase
+  const desc = [status,'end '+(g.ends.length+(g.phase==='end'?0:1)),names[g.team],
+    'delivery '+(Math.min(10,g.shot+1)), 'score '+g.totals.join(' to '),
+    names[g.hammer]+' hammer',g.brushing?'sweeping':'','H for help'].filter(Boolean).join(', ')
+  if (canvas.ariaLabel!==desc) canvas.ariaLabel=desc
   render(g,modal,audio.muted)
   requestAnimationFrame(play)
 }
 requestAnimationFrame(play)
+
+
